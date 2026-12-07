@@ -7,12 +7,16 @@
     "start": "node server.js",
     "dev": "node server.js",
     "test": "node --test test/*.test.js",
-    "vercel-build": "echo 'Building for Vercel'"
+    "build:css": "tailwindcss -c tailwind.config.cjs -o utilities.css --minify",
+    "vercel-build": "npm run build:css"
   },
   "dependencies": {
+    "busboy": "^1.6.0",
     "dotenv": "^16.4.5",
-    "pdf-parse": "^1.1.1",
     "exceljs": "^4.3.0",
-    "busboy": "^1.6.0"
+    "pdf-parse": "^1.1.1"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
   }
 }
