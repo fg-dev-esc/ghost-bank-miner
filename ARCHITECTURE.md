@@ -2,12 +2,13 @@
 
 ## Producto activo
 
-Aplicacion web para procesar PDFs localmente, extraer un numero OP de la primera pagina, planear nombres, generar un ZIP y exportar un reporte CSV. Incluye un asistente de analisis con IA sin persistencia.
+Aplicacion web para procesar PDFs localmente, extraer numeros OP, separar dispersiones, generar un ZIP y exportar un reporte CSV. Incluye un asistente de analisis con IA sin persistencia.
 
 ## Runtime activo
 
 - Cliente web: `index.html`.
-- Procesamiento PDF: navegador mediante PDF.js y JSZip.
+- Procesamiento PDF: `receipts.js` en el navegador mediante PDF.js, pdf-lib y JSZip.
+- Se separa por pagina si una pagina posterior contiene una OP o repite la etiqueta `Concepto:` de la primera. En los demas casos se conserva el original. En una dispersion con al menos una OP identificada, las paginas sin OP o con varias OP distintas se incluyen en el ZIP para revision.
 - API de IA: funciones en `api/` y servidor local `server.js`.
 - Persistencia: ninguna.
 

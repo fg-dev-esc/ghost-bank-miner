@@ -201,6 +201,7 @@
     </style>
     <link rel="stylesheet" href="./workspace.css">
     <script type="module" src="./wave-field.js"></script>
+    <script defer src="./language.js"></script>
     <script defer src="./poster-marquee.js"></script>
     <script defer src="./specimen.js"></script>
 </head>
@@ -221,6 +222,10 @@
             </div>
 
             <div class="flex items-center gap-3">
+                <select id="uiLanguage" aria-label="Idioma" class="bg-transparent text-xs font-mono text-brand cursor-pointer">
+                    <option value="es" lang="es">ES</option>
+                    <option value="en" lang="en">EN</option>
+                </select>
                 <a href="https://cfdi-validation.vercel.app/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-mono font-medium uppercase tracking-wide text-brand hover:text-brand-hover transition-colors" title="Abrir Validador CFDI">
                     <i data-lucide="external-link" class="w-4 h-4"></i>
                     <span class="hidden sm:inline">Validador CFDI</span>
@@ -676,6 +681,7 @@
 
 
     <!-- Scripts de Lógica -->
+    <script src="receipts.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script>
         lucide.createIcons();
@@ -721,8 +727,6 @@
         const exportCsvBtn = document.getElementById('exportCsvBtn');
 
         let zipEntries = new Map();
-        let hasFiles = false;
-        let fileNameCount = {}; // Para rastrear nombres duplicados
         let processedData = []; // Para almacenar datos de la tabla
 
         // Drag & Drop Events
@@ -789,8 +793,6 @@
             tableBody.innerHTML = '';
 
             zipEntries = new Map();
-            hasFiles = false;
-            fileNameCount = {}; // Reset contador de nombres
             processedData = []; // Reset datos de tabla
             ping.style.display = 'inline-flex';
             statusText.innerText = "PROCESANDO...";
@@ -804,66 +806,29 @@
             const total = pdfs.length;
 
             for (const file of pdfs) {
-                // UI Item Skeleton
-                const li = document.createElement('li');
-                li.className = "group flex items-center justify-between p-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 transition-all";
-                li.innerHTML = `
-                    <div class="flex items-center gap-3 w-full overflow-hidden">
-                        <i data-lucide="loader-2" class="w-4 h-4 animate-spin text-brand shrink-0"></i>
-                        <span class="text-sm text-zinc-600 dark:text-zinc-400 truncate">${file.name}</span>
-                    </div>
-                `;
-                fileList.appendChild(li);
-                lucide.createIcons();
-                
-                // Process
+                counter.textContent = `${processed + 1}/${total}`;
+                let results;
                 try {
-                    const arrayBuffer = await file.arrayBuffer();
-                    const uint8Array = new Uint8Array(arrayBuffer);
+                    results = await receipts.process(file, pdfjsLib, async () => {
+                        await loadAsset('https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js');
+                        return PDFLib;
+                    }, (page, count) => {
+                        if (count > 1) counter.textContent = `${processed + 1}/${total} · Pág. ${page}/${count}`;
+                    });
+                } catch (error) {
+                    console.error(error);
+                    results = [{status: 'Error al leer o separar el PDF', extractedText: 'N/A'}];
+                }
 
-                    const loadingTask = pdfjsLib.getDocument({data: uint8Array});
-                    let text;
-                    try {
-                        const pdf = await loadingTask.promise;
-                        const page = await pdf.getPage(1);
-                        const textContent = await page.getTextContent();
-                        text = textContent.items.map(item => item.str).join(' ');
-                    } finally {
-                        await loadingTask.destroy();
-                    }
-
-                    const match = text.match(/op[\s\.\-\:]*(\d+)[\s\.\-\:]*ref/i);
-                    const opMatch = text.match(/Concepto[\s:]*.*?OP\s+(\d+)/i);
-
-                    if (match) {
-                        const baseNumber = match[1];
-                        let newName = `${baseNumber}.pdf`;
-
-                        if (fileNameCount[baseNumber]) {
-                            fileNameCount[baseNumber]++;
-                            newName = `${baseNumber}_${fileNameCount[baseNumber]}.pdf`;
-                        } else {
-                            fileNameCount[baseNumber] = 1;
-                        }
-
-                        zipEntries.set(newName, file);
-                        hasFiles = true;
-
-                        const matchIndex = text.indexOf(match[0]);
-                        const contextStart = Math.max(0, matchIndex - 50);
-                        const contextEnd = Math.min(text.length, matchIndex + match[0].length + 50);
-                        const extractedContext = (contextStart > 0 ? '...' : '') +
-                                                text.substring(contextStart, contextEnd) +
-                                                (contextEnd < text.length ? '...' : '');
-
-                        processedData.push({
-                            index: processed + 1,
-                            originalName: file.name,
-                            extractedText: extractedContext,
-                            newName: newName,
-                            status: 'Exitoso'
-                        });
-
+                for (const result of results) {
+                    const newName = receipts.store(zipEntries, result);
+                    const originalName = result.number ? `${file.name} · Pág. ${result.number}` : file.name;
+                    processedData.push({
+                        index: processedData.length + 1, originalName, newName,
+                        extractedText: result.extractedText, status: result.status
+                    });
+                    const li = document.createElement('li');
+                    if (result.op) {
                         li.className = "flex items-center justify-between p-3 rounded-lg border border-green-200 dark:border-green-900/30 bg-green-50 dark:bg-green-900/10";
                         li.innerHTML = `
                             <div class="flex items-center gap-3 w-full overflow-hidden">
@@ -871,77 +836,18 @@
                                     <i data-lucide="check" class="w-4 h-4"></i>
                                 </div>
                                 <div class="flex flex-col min-w-0">
-                                    <span class="text-xs text-zinc-400 line-through truncate">${file.name}</span>
-                                    <span class="text-sm font-semibold text-zinc-900 dark:text-zinc-200 font-mono truncate text-brand">${newName}</span>
-                                </div>
-                            </div>
-                        `;
-                    } else if (opMatch) {
-                        const baseNumber = opMatch[1];
-                        let newName = `${baseNumber}.pdf`;
-
-                        if (fileNameCount[baseNumber]) {
-                            fileNameCount[baseNumber]++;
-                            newName = `${baseNumber}_${fileNameCount[baseNumber]}.pdf`;
-                        } else {
-                            fileNameCount[baseNumber] = 1;
-                        }
-
-                        zipEntries.set(newName, file);
-                        hasFiles = true;
-
-                        const matchIndex = text.indexOf(opMatch[0]);
-                        const contextStart = Math.max(0, matchIndex - 50);
-                        const contextEnd = Math.min(text.length, matchIndex + opMatch[0].length + 50);
-                        const extractedContext = (contextStart > 0 ? '...' : '') +
-                                                text.substring(contextStart, contextEnd) +
-                                                (contextEnd < text.length ? '...' : '');
-
-                        processedData.push({
-                            index: processed + 1,
-                            originalName: file.name,
-                            extractedText: extractedContext,
-                            newName: newName,
-                            status: 'Exitoso'
-                        });
-
-                        li.className = "flex items-center justify-between p-3 rounded-lg border border-green-200 dark:border-green-900/30 bg-green-50 dark:bg-green-900/10";
-                        li.innerHTML = `
-                            <div class="flex items-center gap-3 w-full overflow-hidden">
-                                <div class="w-8 h-8 rounded bg-green-100 dark:bg-green-900/40 flex items-center justify-center text-green-600 dark:text-green-400 shrink-0">
-                                    <i data-lucide="check" class="w-4 h-4"></i>
-                                </div>
-                                <div class="flex flex-col min-w-0">
-                                    <span class="text-xs text-zinc-400 line-through truncate">${file.name}</span>
+                                    <span class="text-xs text-zinc-400 line-through truncate"></span>
                                     <span class="text-sm font-semibold text-zinc-900 dark:text-zinc-200 font-mono truncate text-brand">${newName}</span>
                                 </div>
                             </div>
                         `;
                     } else {
-                        throw new Error("No match");
+                        li.className = "p-3 rounded-lg border border-red-200 text-red-500";
+                        li.innerHTML = `<span class="block text-sm truncate"></span>
+                            <span class="text-xs">${result.status} · ${newName}</span>`;
                     }
-                } catch (e) {
-                    // Guardar datos para la tabla (error)
-                    processedData.push({
-                        index: processed + 1,
-                        originalName: file.name,
-                        extractedText: 'N/A',
-                        newName: 'N/A',
-                        status: 'Error - No se encontró patrón'
-                    });
-
-                    li.className = "flex items-center justify-between p-3 rounded-lg border border-red-200 dark:border-red-900/30 bg-red-50 dark:bg-red-900/10";
-                    li.innerHTML = `
-                        <div class="flex items-center gap-3 w-full overflow-hidden">
-                            <div class="w-8 h-8 rounded bg-red-100 dark:bg-red-900/40 flex items-center justify-center text-red-500 shrink-0">
-                                <i data-lucide="x" class="w-4 h-4"></i>
-                            </div>
-                            <div class="flex flex-col min-w-0">
-                                <span class="text-sm text-zinc-700 dark:text-zinc-300 truncate">${file.name}</span>
-                                <span class="text-xs text-red-500 font-medium">No encontrado</span>
-                            </div>
-                        </div>
-                    `;
+                    li.querySelector('span').textContent = originalName;
+                    fileList.appendChild(li);
                 }
 
                 processed++;
@@ -953,7 +859,8 @@
             statusText.innerText = "PROCESO FINALIZADO";
             ping.style.display = 'none';
 
-            if (hasFiles) {
+            counter.textContent = `${zipEntries.size} PDF`;
+            if (zipEntries.size) {
                 actionHeader.classList.remove('hidden');
                 lucide.createIcons();
             }
@@ -979,9 +886,9 @@
 
                 row.innerHTML = `
                     <td class="px-4 py-3 text-zinc-600 dark:text-zinc-400">${data.index}</td>
-                    <td class="px-4 py-3 text-zinc-900 dark:text-zinc-100 font-medium break-words">${data.originalName}</td>
+                    <td class="px-4 py-3 text-zinc-900 dark:text-zinc-100 font-medium break-words"></td>
                     <td class="px-4 py-3 text-zinc-700 dark:text-zinc-300 text-xs break-words">
-                        <div class="line-clamp-2" title="${data.extractedText}">${data.extractedText}</div>
+                        <div class="line-clamp-2"></div>
                     </td>
                     <td class="px-4 py-3 text-brand font-mono font-semibold">${data.newName}</td>
                     <td class="px-4 py-3">
@@ -991,6 +898,9 @@
                         </div>
                     </td>
                 `;
+                row.cells[1].textContent = data.originalName;
+                const context = row.cells[2].firstElementChild;
+                context.title = context.textContent = data.extractedText;
                 tableBody.appendChild(row);
             });
             lucide.createIcons();
