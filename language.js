@@ -43,7 +43,7 @@ const englishCopy = {
     'Busca automáticamente el patrón': 'Automatically finds the pattern',
     'Descargar Archivos (ZIP)': 'Download files (ZIP)', 'Procesando...': 'Processing...',
     '02 / Revisión': '02 / Review', 'Vistas de trabajo': 'Workspace views',
-    'Lista': 'List', 'Reporte': 'Report', 'Fine Tuning para Análisis de datos': 'Fine-tuning for data analysis',
+    'Lista': 'List', 'Reporte': 'Report', 'Inferencia Efímera': 'Ephemeral Inference',
     'Sin Archivos Procesados': 'No files processed yet',
     'Sube archivos PDF para ver la lista de documentos procesados.': 'Upload PDFs to see your processed documents.',
     'Exportar CSV': 'Export CSV', 'Datos en Tabla': 'Table data',
