@@ -8,7 +8,7 @@ const englishCopy = {
     'MESA DE TRABAJO / PDF': 'WORKSPACE / PDF', 'Renombrar': 'Rename', 'documentos.': 'documents.',
     'Del PDF a su referencia: carga tus archivos, revisa los nombres y descarga el lote.': 'From PDF to reference: upload your files, review their names and download the batch.',
     'Figura 01: capas del documento': 'Figure 01: document layers',
-    'Capas de la referencia': 'Reference layers', 'ESTRUCTURA DE REFERENCIA': 'REFERENCE STRUCTURE',
+    'Capas de la referencia': 'Reference layers',
     'CAPA 01 / 03': 'LAYER 01 / 03', 'CAPA 02 / 03': 'LAYER 02 / 03', 'CAPA 03 / 03': 'LAYER 03 / 03',
     'El original.': 'The original.', 'Archivo de entrada en PDF.': 'The source PDF file.',
     'La referencia.': 'The reference.', 'El patrón op [N] ref del documento.': 'The document’s op [N] ref pattern.',

@@ -95,13 +95,12 @@ html.dark body {
 }
 @keyframes glyph-pulse { to { transform: scale(.9,1.04); } }
 @keyframes orbit-rock { to { transform: rotate(14deg); } }
-.specimen-slip small, .specimen-caption, .section-index {
+.specimen-slip small, .section-index {
     font: 600 10px/1.5 'JetBrains Mono', monospace;
     letter-spacing: .09em;
 }
 .specimen-slip b { font: 700 1rem/1.15 Geist, sans-serif; letter-spacing: -.035em; }
-.specimen-caption, .section-index { display: flex; justify-content: space-between; gap: .5rem; padding: .55rem .85rem; }
-.specimen-caption { grid-column: 1 / -1; border-top: 1px solid #705764; background: var(--ink); color: #d0bfc8; }
+.section-index { display: flex; justify-content: space-between; gap: .5rem; padding: .55rem .85rem; }
 .section-index { text-transform: uppercase; background: var(--blush); color: var(--ink); }
 .section-index.secondary { background: #41343e; color: #f4d6e2; }
 
