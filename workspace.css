@@ -126,13 +126,13 @@ html.dark body {
     padding: 0 4px .8rem 0;
 }
 .print-poster small:has(.poster-ticker) { display: block; padding-inline: 0; overflow: hidden; }
-.poster-ticker { display: flex; width: max-content; min-width: 200%; }
-.poster-ticker > span { flex: 1; white-space: nowrap; padding-left: .5rem; }
-.poster-ticker > span::after { content: ' ◆ '; padding-inline: .65rem; }
+.poster-ticker { display: flex; width: max-content; }
+.poster-ticker > span { white-space: nowrap; }
+.poster-ticker > span::after { content: '◆'; padding-inline: .6rem; }
 @media (prefers-reduced-motion: no-preference) {
     .poster-track { animation: edition-down 14s linear infinite; }
     .rail-right .poster-track { animation-direction: reverse; animation-delay: -4.2s; }
-    .poster-ticker { animation: poster-crawl 6s linear infinite; }
+    .poster-ticker { animation: poster-crawl 12s linear infinite; }
     .rail-right .poster-ticker { animation-direction: reverse; }
 }
 @keyframes edition-down {
@@ -144,6 +144,7 @@ html.dark body {
 }
 .poster-track .print-poster:not([data-visible]) * { animation-play-state: paused; }
 .print-poster {
+    container-type: inline-size;
     overflow: hidden;
     border: 2px solid var(--print);
     background: var(--sheet);
@@ -170,6 +171,17 @@ html.dark body {
 }
 .poster-band { padding: 0 .4rem 0 0; align-items: center; color: var(--print); background: var(--accent); border-bottom: 2px solid var(--print); }
 .poster-band b { padding: .15rem .35rem; color: var(--accent); background: var(--print); font: 700 clamp(1.15rem, 1.6vw, 1.65rem)/.95 Geist, sans-serif; letter-spacing: -.065em; }
+.poster-band span { order: 1; }
+.poster-band::after {
+    content: '';
+    flex: 1;
+    height: 1.2em;
+    margin-inline: .45rem;
+    background: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 3px, currentColor 3px 6px, transparent 6px 8px, currentColor 8px 9px, transparent 9px 13px);
+}
+.print-poster:nth-child(even) .poster-band::after {
+    background: radial-gradient(currentColor 1px, transparent 1.2px) 0 0 / 4px 4px;
+}
 .poster-art {
     display: block;
     width: 100%;
@@ -198,8 +210,24 @@ html.dark body {
     background: linear-gradient(90deg,#ff955f 25%,#d0afff 25% 50%,#7de8fb 50% 75%,#ffc557 75%) bottom / 100% 7px no-repeat,
                 repeating-linear-gradient(90deg,transparent 0 11px,#12312826 11px 12px);
 }
-.print-poster h3 { margin: .45rem .5rem .15rem; font: 700 clamp(1.15rem, 1.6vw, 1.65rem)/.98 Geist, sans-serif; letter-spacing: -.055em; text-transform: uppercase; }
-.print-poster p { margin: .35rem .5rem .6rem; font: 500 11px/1.35 'JetBrains Mono', monospace; }
+.print-poster h3, .print-poster p {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    white-space: nowrap;
+}
+.print-poster h3 { margin: .45rem .5rem .15rem; font: 700 11cqi/1.1 'JetBrains Mono', 'Segoe UI Symbol', monospace; letter-spacing: .035em; }
+.print-poster p { margin: .35rem .5rem .6rem; font: 500 clamp(8px, 5.2cqi, 11px)/1.35 'JetBrains Mono', 'Segoe UI Symbol', monospace; font-variant-numeric: tabular-nums; }
+.print-poster [data-echo]::after { content: attr(data-echo); }
+.print-poster h3::before {
+    content: '';
+    order: 1;
+    flex: 1;
+    margin-inline: .22em;
+    border-top: 2px dotted;
+}
+.print-poster h3::after { order: 2; font-size: .86em; }
+.print-poster p::after { padding-inline: .3em; background: var(--print); color: var(--sheet); }
 .folio-window { overflow: hidden; text-align: center; }
 .folio-window span { display: block; font: italic bold clamp(42px, 6vh, 62px)/clamp(54px, 8vh, 82px) Georgia, serif; }
 .barcode-art { display: grid; place-items: center; }

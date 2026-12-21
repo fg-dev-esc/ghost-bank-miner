@@ -7,7 +7,7 @@ function mountRail(rail) {
         strip.className = 'poster-ticker';
         for (let copy = 0; copy < 2; copy++) {
             const label = document.createElement('span');
-            label.textContent = footer.textContent;
+            label.textContent = `${footer.textContent} ◆ ${footer.textContent}`;
             strip.append(label);
         }
         footer.replaceChildren(strip);
@@ -47,6 +47,33 @@ function mountRail(rail) {
 }
 
 const wideScreen = matchMedia('(min-width: 1240px)');
+const motionAllowed = matchMedia('(prefers-reduced-motion: no-preference)');
+let glyphTimer;
+
+// Change one digit at a time, leaving the two scrolling ticker copies in sync.
+function shiftDigit() {
+    const lines = document.querySelectorAll('.print-poster[data-visible] p');
+    if (!lines.length) return;
+    const line = lines[Math.floor(Math.random() * lines.length)].firstChild;
+    const digits = [...line.data.matchAll(/\d/g)];
+    if (!digits.length) return;
+    const digit = digits[Math.floor(Math.random() * digits.length)];
+    const radix = /^[01 ]+$/.test(line.data) ? 2 : 10;
+    const next = (Number(digit[0]) + 1 + Math.floor(Math.random() * (radix - 1))) % radix;
+    line.replaceData(digit.index, 1, String(next));
+}
+
+function updateGlyphMotion() {
+    clearInterval(glyphTimer);
+    if (wideScreen.matches && motionAllowed.matches && !document.hidden) {
+        glyphTimer = setInterval(shiftDigit, 720);
+    }
+}
+wideScreen.addEventListener('change', updateGlyphMotion);
+motionAllowed.addEventListener('change', updateGlyphMotion);
+document.addEventListener('visibilitychange', updateGlyphMotion);
+updateGlyphMotion();
+
 function mountVisibleRails() {
     if (!wideScreen.matches) return;
     wideScreen.removeEventListener('change', mountVisibleRails);
